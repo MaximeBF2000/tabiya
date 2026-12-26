@@ -1,0 +1,17 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Tabiya",
+  "version": "1.3.0",
+  "identifier": "com.tabiya.trainer",
+  "build": { "beforeDevCommand": "npm run dev", "devUrl": "http://localhost:1420", "beforeBuildCommand": "npm run build", "frontendDist": "../dist" },
+  "app": {
+    "windows": [{ "label": "main", "title": "Tabiya", "width": 1360, "height": 880, "minWidth": 1040, "minHeight": 700, "titleBarStyle": "Overlay", "hiddenTitle": true, "backgroundThrottling": "disabled", "trafficLightPosition": { "x": 18, "y": 22 } }],
+    "security": { "csp": "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost" }
+  },
+  "bundle": {
+    "active": true, "targets": ["app", "dmg"], "category": "Education",
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
+    "resources": ["resources/openings.tsv", "resources/explorer.sqlite"],
+    "macOS": { "minimumSystemVersion": "13.0", "signingIdentity": "-" }
+  }
+}
