@@ -1,0 +1,226 @@
+{
+ "duration": 46,
+ "music": {
+  "file": "music/music.wav",
+  "start": 15.0,
+  "gain": -3,
+  "fade_in": 0.05,
+  "fade_out": 2.2
+ },
+ "sfx": [
+  {
+   "file": "sfx/heavy.wav",
+   "at": 1.0,
+   "gain": -7
+  },
+  {
+   "file": "sfx/fall.wav",
+   "at": 1.2,
+   "gain": -14,
+   "align": "start"
+  },
+  {
+   "file": "sfx/heavy.wav",
+   "at": 3.0,
+   "gain": -6
+  },
+  {
+   "file": "sfx/heavy.wav",
+   "at": 5.0,
+   "gain": -5
+  },
+  {
+   "file": "sfx/fall.wav",
+   "at": 5.1,
+   "gain": -8,
+   "align": "start"
+  },
+  {
+   "file": "sfx/whoosh.wav",
+   "at": 9.55,
+   "gain": -13
+  },
+  {
+   "file": "sfx/click.wav",
+   "at": 10.5,
+   "gain": -16
+  },
+  {
+   "file": "sfx/click.wav",
+   "at": 11.0,
+   "gain": -16
+  },
+  {
+   "file": "sfx/knock0.wav",
+   "at": 11.05,
+   "gain": -11
+  },
+  {
+   "file": "sfx/warn.wav",
+   "at": 11.5,
+   "gain": -14,
+   "align": "start"
+  },
+  {
+   "file": "sfx/click.wav",
+   "at": 14.0,
+   "gain": -15
+  },
+  {
+   "file": "sfx/knock1.wav",
+   "at": 14.75,
+   "gain": -13
+  },
+  {
+   "file": "sfx/heavy.wav",
+   "at": 15.54,
+   "gain": -10
+  },
+  {
+   "file": "sfx/knock2.wav",
+   "at": 16.75,
+   "gain": -13
+  },
+  {
+   "file": "sfx/heavy.wav",
+   "at": 17.4,
+   "gain": -10
+  },
+  {
+   "file": "sfx/whoosh_down.wav",
+   "at": 18.3,
+   "gain": -17
+  },
+  {
+   "file": "sfx/heavy.wav",
+   "at": 19.0,
+   "gain": -7
+  },
+  {
+   "file": "sfx/whoosh.wav",
+   "at": 19.65,
+   "gain": -15
+  },
+  {
+   "file": "sfx/whoosh_down.wav",
+   "at": 23.3,
+   "gain": -17
+  },
+  {
+   "file": "sfx/heavy.wav",
+   "at": 24.0,
+   "gain": -7
+  },
+  {
+   "file": "sfx/whoosh.wav",
+   "at": 24.65,
+   "gain": -15
+  },
+  {
+   "file": "sfx/knock0.wav",
+   "at": 26.0,
+   "gain": -13
+  },
+  {
+   "file": "sfx/knock1.wav",
+   "at": 26.5,
+   "gain": -13
+  },
+  {
+   "file": "sfx/knock2.wav",
+   "at": 27.0,
+   "gain": -11
+  },
+  {
+   "file": "sfx/knock0.wav",
+   "at": 27.5,
+   "gain": -12
+  },
+  {
+   "file": "sfx/heavy.wav",
+   "at": 28.0,
+   "gain": -8
+  },
+  {
+   "file": "sfx/whoosh_down.wav",
+   "at": 29.3,
+   "gain": -17
+  },
+  {
+   "file": "sfx/heavy.wav",
+   "at": 30.0,
+   "gain": -7
+  },
+  {
+   "file": "sfx/whoosh.wav",
+   "at": 30.65,
+   "gain": -15
+  },
+  {
+   "file": "sfx/click.wav",
+   "at": 31.45,
+   "gain": -17
+  },
+  {
+   "file": "sfx/knock1.wav",
+   "at": 31.5,
+   "gain": -11
+  },
+  {
+   "file": "sfx/knock2.wav",
+   "at": 32.0,
+   "gain": -12
+  },
+  {
+   "file": "sfx/heavy.wav",
+   "at": 33.0,
+   "gain": -8
+  },
+  {
+   "file": "sfx/whoosh_down.wav",
+   "at": 34.3,
+   "gain": -17
+  },
+  {
+   "file": "sfx/heavy.wav",
+   "at": 35.0,
+   "gain": -7
+  },
+  {
+   "file": "sfx/whoosh.wav",
+   "at": 35.65,
+   "gain": -15
+  },
+  {
+   "file": "sfx/whoosh_down.wav",
+   "at": 39.3,
+   "gain": -17
+  },
+  {
+   "file": "sfx/heavy.wav",
+   "at": 40.0,
+   "gain": -7
+  },
+  {
+   "file": "sfx/riser.wav",
+   "at": 41.0,
+   "gain": -15,
+   "align": "end"
+  },
+  {
+   "file": "sfx/impact.wav",
+   "at": 41.0,
+   "gain": -5
+  },
+  {
+   "file": "sfx/heavy.wav",
+   "at": 41.0,
+   "gain": -4
+  },
+  {
+   "file": "sfx/knock0.wav",
+   "at": 42.0,
+   "gain": -12
+  }
+ ]
+}

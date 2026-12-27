@@ -1,0 +1,1 @@
+{ "name": "tabiya-launch-film", "private": true, "type": "module", "scripts": { "preview": "node render.mjs scene.js --serve", "render": "node render.mjs scene.js out.mp4" }, "dependencies": { "playwright": "^1.66.1", "three": "^0.188.0" } }

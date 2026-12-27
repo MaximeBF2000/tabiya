@@ -1,10 +1,53 @@
 # Tabiya
 
-An offline chess trainer for macOS (Apple silicon). Rust and Tauri behind, React in front, with Stockfish 19 and the Maia networks.
+[![Tabiya launch video](marketing/product-video/tabiya-preview.webp)](marketing/product-video/tabiya-launch.mp4)
 
-The first start downloads about 405 MB (see below). After that the network is used only when you import games from Lichess or Chess.com (your username is sent, nothing else) and for the Ollama chat, which runs on your Mac by default.
+<p align="center"><a href="https://github.com/MaximeBF2000/tabiya/raw/master/marketing/product-video/tabiya-launch.mp4">Download the full video with sound</a></p>
+
+A chess trainer for macOS that shows you why. It warns you before a blunder, explains it in plain words and acts it out on the board.
+
+![A coached game: the queen took a bishop, and Tabiya shows the knight fork that wins it](docs/screenshots/fork.png)
+
+It works offline, has no account, and keeps your games in one file on your Mac.
+
+## Why
+
+An engine tells you the move was a blunder and that you are now at −9.0. It doesn't tell you what you missed. Tabiya checks every move with Stockfish 19, then says what the number means: which piece you left alone, which fork you allowed, and what to play instead.
+
+## What it does
+
+| | |
+| --- | --- |
+| **Coached games** | A serious mistake doesn't go through. You read why, press **Show the fork** to see it played out, then take it back or play it anyway. |
+| **14 opponents** | From Pip (300) to Atlas (3200), each with a style. They choose moves the way people of their rating do, thanks to the Maia networks. Or build your own bot, or play the Coach, who adapts to you. |
+| **Game review** | One sentence per move, accuracy, an evaluation graph, autoplay that stops at the key moments, and a retry of your own mistakes. |
+| **Import** | Fetch your games from Lichess or Chess.com by username. |
+| **668,570 puzzles** | Matched to your rating and explained once solved. Missed ones come back later. Also a 12-world path, Rush and Survival. |
+| **Tutor** | Compares your play with people of a rating you choose and says what to work on. |
+| **Openings and endgames** | 14 openings to learn and replay from memory, 16 endgames to win or hold against Stockfish. |
+| **Famous positions** | 22 moments from famous games to play from. |
+| **Analysis** | A free board with an opening explorer: what everyday players choose, and what masters choose. |
+| **The rest** | Typed moves (`Nf3`), a dark theme, and an optional chat with a local language model through Ollama. |
+
+## Screenshots
+
+| | |
+| --- | --- |
+| ![Coach warning](docs/screenshots/warning.png)<br>**Hold on.** The warning, before the move counts. | ![Game review](docs/screenshots/review.png)<br>**Review.** Why each move was good or bad. |
+| ![Opponents](docs/screenshots/play.png)<br>**Opponents.** Pick someone at your level. | ![Solved puzzle](docs/screenshots/puzzle.png)<br>**Puzzles.** Solved, then explained. |
+| ![Tutor](docs/screenshots/tutor.png)<br>**Tutor.** What to fix first. | ![Progress](docs/screenshots/progress.png)<br>**Progress.** Your ratings over time. |
+| ![Openings](docs/screenshots/openings.png)<br>**Openings.** The ideas, then the moves. | ![Endgames](docs/screenshots/endgames.png)<br>**Endgames.** Win them or hold them. |
+| ![Famous positions](docs/screenshots/masters.png)<br>**Famous positions.** Take over from a master. | ![Dark theme](docs/screenshots/dark.png)<br>**Dark theme.** Follows your Mac. |
+
+These are screenshots of the real app with a fictional player.
+
+## Requirements
+
+macOS 13 or later on Apple silicon. The first start downloads about 405 MB (see below). After that the network is used only when you import games from Lichess or Chess.com (your username is sent, nothing else) and for the Ollama chat, which runs on your Mac by default.
 
 ## Run it
+
+Tabiya is Rust and Tauri behind, React in front. You need Rust and Node.
 
 ```bash
 npm install
@@ -97,6 +140,12 @@ A bot asks the Maia networks how likely a player of its level is to choose each 
 - **Explorer, masters:** Lichess broadcast games where both players are rated 2200 or more.
 - **Tutor peers:** the games in that player sample that Lichess had already analysed. People choose which games to analyse, so this is not a random sample. Chess.com ratings and ratings earned in Tabiya are converted to the Lichess scale with the [ChessGoals comparison](https://chessgoals.com/rating-comparison/) (July 2026).
 - **Famous positions:** the moves were checked for legality, not against a published source.
+
+## Marketing
+
+- `marketing/product-video`: the launch film and everything needed to rebuild it.
+- `marketing/landing-page`: the website, a static Next.js page.
+- `marketing/screenshots.mjs`: takes the screenshots above.
 
 ## Licences
 

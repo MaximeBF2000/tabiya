@@ -1,0 +1,14 @@
+node_modules/
+captures
+captures.noindex/
+stills
+stills.noindex/
+review/
+draft.mp4
+blender/frames/
+blender/look/
+__pycache__/
+audio/music/*
+!audio/music/music.wav
+audio/sfx/
+audio/mix.wav
