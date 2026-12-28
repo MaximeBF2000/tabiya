@@ -1,10 +1,10 @@
 import Image from 'next/image';
 import { Copy } from '@/components/Copy';
-import { DownloadLink, InstallDialog } from '@/components/Download';
+import { Facts, Get, HeaderDownload, InstallDialog, Steps } from '@/components/Download';
 import { Film } from '@/components/Film';
 import { Position } from '@/components/Position';
 import { Rail } from '@/components/Rail';
-import { DOWNLOAD } from '@/lib/download';
+import { getDownloads, type File } from '@/lib/download';
 import { FAQ } from '@/lib/faq';
 import { DESCRIPTION, FILM, REPO, SITE } from '@/lib/site';
 
@@ -14,35 +14,36 @@ const BOTS: [string, number, string, string, number][] = [
   ['Sasha', 2000, 'Open Sicilians or nothing', 'Q', 354], ['Theo', 2200, 'Wins without raising his voice', 'B', 236], ['Vera', 2500, 'Sacrifices that actually work', 'Q', 318], ['Atlas', 3200, 'The engine, unmasked', 'K', 260],
 ];
 const BUILD = `git clone ${REPO}.git\ncd tabiya\nnpm install\nnpm run app`;
-const Get = ({ id }: { id?: string }) => <DownloadLink id={id} className="btn" href={DOWNLOAD.url}><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 20h16" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>Download for Mac</DownloadLink>;
-const Facts = () => <p className="facts">Free. Version {DOWNLOAD.version}, {DOWNLOAD.size} .dmg. Apple silicon, macOS 13 or later.</p>;
-const Steps = () => <ol className="steps"><li><b>Open</b> the file you downloaded.</li><li><b>Drag</b> Tabiya onto the Applications folder.</li><li><b>Launch</b> it. The first start fetches the engine and the puzzles, about 405 MB, once.</li></ol>;
+const GitHub = () => <svg viewBox="0 0 16 16" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.93-.89-1.17-.89-1.17-.73-.5.05-.49.05-.49.8.06 1.23.83 1.23.83.71 1.22 1.87.87 2.33.66.07-.52.28-.87.5-1.07-1.77-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.01.08-2.11 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.03 2.2-.82 2.2-.82.44 1.1.16 1.91.08 2.11.51.56.82 1.28.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.19c0 .21.15.46.55.38A8 8 0 0 0 8 0z" /></svg>;
 const Shot = ({ src, alt, sizes = '(min-width: 1100px) 760px, 94vw' }: { src: string; alt: string; sizes?: string }) => <figure className="shot"><Image src={`/img/${src}.webp`} alt={alt} width={2560} height={1600} sizes={sizes} /></figure>;
 
-const jsonLd = { '@context': 'https://schema.org', '@graph': [
+const jsonLd = (files: File[]) => ({ '@context': 'https://schema.org', '@graph': [
   { '@type': 'WebSite', '@id': `${SITE}/#site`, url: `${SITE}/`, name: 'Tabiya', description: DESCRIPTION, inLanguage: 'en' },
-  { '@type': 'SoftwareApplication', '@id': `${SITE}/#app`, name: 'Tabiya', description: DESCRIPTION, url: `${SITE}/`, applicationCategory: 'GameApplication', applicationSubCategory: 'Chess trainer', operatingSystem: 'macOS 13 or later (Apple silicon)', softwareVersion: DOWNLOAD.version, fileSize: DOWNLOAD.size, downloadUrl: new URL(DOWNLOAD.url, SITE).href, installUrl: `${SITE}/#get`, license: 'https://www.gnu.org/licenses/gpl-3.0.html', isAccessibleForFree: true, offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' }, image: `${SITE}/og.jpg`, screenshot: [`${SITE}/img/fork.webp`, `${SITE}/img/review.webp`, `${SITE}/img/tutor.webp`], sameAs: REPO },
+  { '@type': 'SoftwareApplication', '@id': `${SITE}/#app`, name: 'Tabiya', description: DESCRIPTION, url: `${SITE}/`, applicationCategory: 'GameApplication', applicationSubCategory: 'Chess trainer', operatingSystem: 'macOS 13 or later (Apple silicon), Windows 10 or later, Linux', softwareVersion: files[0]?.version, downloadUrl: files.map(f => f.url), installUrl: `${SITE}/#get`, license: 'https://www.gnu.org/licenses/gpl-3.0.html', isAccessibleForFree: true, offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' }, image: `${SITE}/og.jpg`, screenshot: [`${SITE}/img/fork.webp`, `${SITE}/img/review.webp`, `${SITE}/img/tutor.webp`], sameAs: REPO },
   { '@type': 'VideoObject', '@id': `${SITE}/#film`, name: FILM.name, description: FILM.description, thumbnailUrl: `${SITE}/img/film-poster.jpg`, uploadDate: FILM.uploadDate, duration: FILM.duration, contentUrl: `${SITE}/media/tabiya-film.mp4` },
   { '@type': 'FAQPage', '@id': `${SITE}/#faq`, mainEntity: FAQ.map(f => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) },
-] };
+] });
 
-export default function Page() {
+export const revalidate = 3600;
+export default async function Page() {
+  const { files, builds } = await getDownloads();
   return (
     <>
       <a className="skip" href="#main">Skip to the content</a>
       <header className="top">
         <a className="brand" href="#main" aria-label="Tabiya, top of the page"><img src="/icon.svg" width={34} height={34} alt="" />Tabiya</a>
         <nav aria-label="Sections"><a href="#film">Film</a><a href="#coach">Coach</a><a href="#bots">Opponents</a><a href="#questions">Questions</a></nav>
-        <DownloadLink className="btn small" href={DOWNLOAD.url}>Download</DownloadLink>
+        <a className="gh" href={REPO} aria-label="Tabiya on GitHub" title="Source on GitHub"><GitHub /></a>
+        <HeaderDownload builds={builds} />
       </header>
       <Rail />
       <main id="main">
         <section className="hero" data-square="e2">
           <div className="pitch">
             <h1>The chess coach that shows you why.</h1>
-            <p>Tabiya stops you before a blunder, explains it in plain words, then plays it out on the board. It lives on your Mac, works offline and has no account.</p>
-            <div className="cta"><Get /><a className="more" href="#film">Watch the film</a></div>
-            <Facts />
+            <p>Tabiya stops you before a blunder, explains it in plain words, then plays it out on the board. It lives on your computer, works offline and has no account.</p>
+            <div className="cta"><Get builds={builds} /><a className="more" href="#film">Watch the film</a></div>
+            <Facts builds={builds} />
           </div>
           <Position />
         </section>
@@ -91,22 +92,22 @@ export default function Page() {
         </section>
 
         <section className="offline">
-          <h2>Then turn the Wi-Fi off.</h2>
-          <div><p>Tabiya fetches the engine, the networks and the puzzles the first time it opens. After that it doesn’t need the internet, and there’s no server that knows how you play. Your games are one file on your Mac.</p>
-            <p>There’s one exception, and you decide when it happens: importing your games asks Lichess or Chess.com for them by username.</p></div>
+          <h2>Offline and unlimited.</h2>
+          <div><p>Play as many games, solve as many puzzles and review as many mistakes as you like. No daily limit, no paid tier, no connection needed: the engine, the bots and the puzzles all run on your own computer.</p>
+            <p>The internet is only for the first start, which downloads all that once, and for importing your games from Lichess or Chess.com if you want them. Your own games stay in one file on your computer.</p></div>
         </section>
 
         <section className="get" id="get" data-square="e8">
-          <div className="inner"><h2>Your pawn is waiting on e2.</h2><Get id="download" /><Facts /><Steps />
-            <details className="build"><summary>Build it from source</summary><p>You need macOS on Apple silicon, Rust and Node.</p><div className="code"><Copy text={BUILD} /><pre tabIndex={0} aria-label="Build commands"><code>{BUILD}</code></pre></div><p className="sum">SHA-256 of the download: <code>{DOWNLOAD.sha256}</code></p></details></div>
+          <div className="inner"><h2>Your pawn is waiting on e2.</h2><Get id="download" builds={builds} /><Facts builds={builds} /><Steps builds={builds} />
+            <details className="build"><summary>Build it from source</summary><p id="source">The same commands work on macOS, Windows and Linux. You need Rust, Node and <a href="https://v2.tauri.app/start/prerequisites/">Tauri’s libraries for your system</a>.</p><div className="code"><Copy text={BUILD} /><pre tabIndex={0} aria-label="Build commands"><code>{BUILD}</code></pre></div>{files.filter(f => f.sha256).map(f => <p key={f.file} className="sum">SHA-256 of <a href={f.url}>{f.file}</a>: <code>{f.sha256}</code></p>)}</details></div>
           <Image src="/img/queen.webp" alt="A white queen with an orange base: the pawn has reached the last row" width={1300} height={1080} sizes="(min-width: 900px) 60vw, 100vw" />
         </section>
 
         <section className="faq" id="questions"><h2>Before you ask</h2><div>{FAQ.map(f => <details key={f.q}><summary><h3>{f.q}</h3></summary><p>{f.a}</p></details>)}</div></section>
       </main>
       <footer><p>Tabiya: in chess, the position where the opening ends and your own thinking begins.</p><nav aria-label="Footer"><a href="#film">Film</a><a href="#questions">Questions</a><a href={REPO}>Source on GitHub</a></nav><p className="credits">Built on Stockfish, the Maia networks, Chessground and the Lichess open database. Pieces by Colin Burnett. The player in the screenshots is fictional.</p></footer>
-      <InstallDialog href={DOWNLOAD.url}><h2 id="install-h">Your download is starting.</h2><Steps /></InstallDialog>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
+      <InstallDialog builds={builds} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd(files)).replace(/</g, '\\u003c') }} />
     </>
   );
 }

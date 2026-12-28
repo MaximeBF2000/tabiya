@@ -8,6 +8,7 @@ import { moveSound, sound } from '../lib/sound'
 import { Board, type Arrow } from '../ui/Board'
 import { Avatar, Captured, EvalBar, MeAvatar, PieceImg, Modal, MoveList, NavBar, Points, ClassBadge, ShowMe, Spinner, Toggle, WhyCard } from '../ui/bits'
 import { CoachChat } from '../ui/Coach'
+import { keys, mod } from '../lib/os'
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 const clock = (s: number) => { const t = Math.max(0, s); return t < 20 ? t.toFixed(1) : `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}` }
@@ -240,7 +241,7 @@ export function Game({ config }: { config: GameConfig }) {
   const undo = useRef(takeback); undo.current = takeback
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
-      if (!e.metaKey || e.shiftKey || e.key.toLowerCase() !== 'z' || /^(INPUT|TEXTAREA)$/.test((e.target as HTMLElement).tagName)) return
+      if (!mod(e) || e.shiftKey || e.key.toLowerCase() !== 'z' || /^(INPUT|TEXTAREA)$/.test((e.target as HTMLElement).tagName)) return
       e.preventDefault(); undo.current()
     }
     window.addEventListener('keydown', h)
@@ -292,7 +293,7 @@ export function Game({ config }: { config: GameConfig }) {
     go({ page: 'game', key: Date.now(), config: { ...config, bot: d?.elo ? { ...bot, elo: d.elo } : bot, color, moves: undefined, resume: undefined, clocks: undefined, level: undefined } })
   }
   const openReal = () => master && go({ page: 'analysis', moves: master.moves.split(' '), orientation: me, key: Date.now() })
-  const undoBtn = assist !== 'none' && <button className="btn" onClick={takeback} disabled={!canUndo} title="Take your last move back (⌘Z)"><ArrowUUpLeft />Undo</button>
+  const undoBtn = assist !== 'none' && <button className="btn" onClick={takeback} disabled={!canUndo} title={`Take your last move back (${keys('Z')})`}><ArrowUUpLeft />Undo</button>
   const strip = (c: Color) => (
     <div className="strip">
       {c === me ? <MeAvatar size={34} /> : <Avatar bot={bot} size={34} />}
@@ -325,7 +326,7 @@ export function Game({ config }: { config: GameConfig }) {
         </div>
         <div className="pbody">
           {tab === 'moves' && <MoveList start={start} moves={moves} ply={ply} onPly={setPly} classes={assist === 'coach' ? moves.map((_, i) => feed[i]?.class) : undefined} />}
-          {tab === 'ask' && <CoachChat fen={shownFen} lines={live ? coach?.lines : undefined} hero={me} played={ply ? { fen: ply > 1 ? moves[ply - 2].fen : start, uci: moves[ply - 1].uci, why: feed[ply - 1]?.why } : null} />}
+          {tab === 'ask' && <CoachChat fen={shownFen} start={start} moves={moves.slice(0, ply).map((m) => m.uci)} lines={live ? coach?.lines : undefined} hero={me} played={ply ? { fen: ply > 1 ? moves[ply - 2].fen : start, uci: moves[ply - 1].uci, why: feed[ply - 1]?.why } : null} />}
           {tab === 'coach' && (
             <div className="scroll pad stack">
               {master && !moves.length && <div className="note"><b>{master.hero} against {master.rival}</b>{master.text}</div>}

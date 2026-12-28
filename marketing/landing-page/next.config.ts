@@ -24,13 +24,6 @@ const config: NextConfig = {
       { source: '/img/:path*', headers: cache },
       { source: '/pieces/:path*', headers: cache },
       { source: '/media/:path*', headers: cache },
-      {
-        source: '/downloads/:file*.dmg',
-        headers: [
-          { key: 'Content-Type', value: 'application/x-apple-diskimage' },
-          { key: 'Content-Disposition', value: 'attachment' },
-        ],
-      },
     ];
   },
 };

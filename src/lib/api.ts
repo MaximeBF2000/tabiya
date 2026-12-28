@@ -66,7 +66,7 @@ export interface Stats {
   bots: { bot: string; w: number; d: number; l: number }[]; scores: { mode: string; best: number; n: number }[]
   online: { n: number; reviewed: number }; due: { kind: string; due: number; total: number }[]; puzzle: { r: number; rd: number; n: number }; play: { r: number; rd: number; n: number }
 }
-export interface LlmStatus { online: boolean; installed: boolean; model: string; url: string; models: string[]; modelFromEnv: boolean; urlFromEnv: boolean }
+export interface LlmStatus { online: boolean; installed: boolean; model: string; suggested: string; url: string; models: string[]; modelFromEnv: boolean; urlFromEnv: boolean }
 
 export interface ExploreRow { uci: string; san: string; w: number; d: number; l: number; name: string | null }
 export interface Explore { moves: ExploreRow[]; total: number; band: number; info: { masters: number; players: number; bands: string[] } }

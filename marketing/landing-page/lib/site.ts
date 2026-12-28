@@ -1,8 +1,8 @@
 export const SITE = (process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:4609').replace(/\/$/, '');
 export const REPO = 'https://github.com/MaximeBF2000/tabiya';
-export const TITLE = 'Tabiya: an offline chess trainer and coach for Mac';
+export const TITLE = 'Tabiya: an offline chess trainer for Mac, Windows and Linux';
 export const DESCRIPTION =
-  'A chess coach for your Mac that stops you before a blunder, explains it in plain words and plays it out on the board. Offline, free, with no account.';
+  'A chess coach for Mac, Windows and Linux that stops you before a blunder, explains it in plain words and plays it out on the board. Offline, unlimited and free.';
 export const FILM = {
   name: 'Tabiya launch film',
   description:

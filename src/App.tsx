@@ -1,3 +1,4 @@
+import { keys, mod } from './lib/os'
 import { digitKey } from './lib/keymove'
 import { useEffect, useState } from 'react'
 import { BookOpen, ChartLineUp, ClockCounterClockwise, CrownSimple, GearSix, House, MagnifyingGlass, PuzzlePiece, Sword, X } from '@phosphor-icons/react'
@@ -45,7 +46,7 @@ export default function App() {
     }
   }, [dark, settings.board, settings.pieces])
   useEffect(() => { if (error) { const t = setTimeout(() => toast(null), 7000); return () => clearTimeout(t) } }, [error, toast])
-  useEffect(() => { const h = (e: KeyboardEvent) => { if (!e.metaKey) return; if (e.key === ',') { e.preventDefault(); go({ page: 'settings' }) } const n = +digitKey(e); if (n >= 1 && n <= NAV.length) { e.preventDefault(); go(NAV[n - 1][2]()) } }; window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h) }, [])
+  useEffect(() => { const h = (e: KeyboardEvent) => { if (!mod(e)) return; if (e.key === ',') { e.preventDefault(); go({ page: 'settings' }) } const n = +digitKey(e); if (n >= 1 && n <= NAV.length) { e.preventDefault(); go(NAV[n - 1][2]()) } }; window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h) }, [])
 
   if (!ready) return <div className="page center"><Spinner /></div>
   if (setup) return <Setup first={setup} onReady={init} />
@@ -59,10 +60,10 @@ export default function App() {
     <div className="app">
       <nav className="side">
         <div className="drag" data-tauri-drag-region />
-        {NAV.map(([n, I, to, on], i) => { const a = on.includes(r.page); return <button key={n} className={a ? 'on' : ''} aria-current={a ? 'page' : undefined} title={`${n} (⌘${i + 1})`} onClick={() => go(to())}><I size={20} weight={a ? 'fill' : 'regular'} /><span>{n}</span></button> })}
+        {NAV.map(([n, I, to, on], i) => { const a = on.includes(r.page); return <button key={n} className={a ? 'on' : ''} aria-current={a ? 'page' : undefined} title={`${n} (${keys(`${i + 1}`)})`} onClick={() => go(to())}><I size={20} weight={a ? 'fill' : 'regular'} /><span>{n}</span></button> })}
         <span className="grow" data-tauri-drag-region />
         {batch && <button className="batching" title="Reviewing imported games" onClick={() => go({ page: 'games' })}><Spinner /><span>{batch.done}/{batch.total} reviewed</span></button>}
-        <button className={r.page === 'settings' ? 'on' : ''} title="Settings (⌘,)" onClick={() => go({ page: 'settings' })}><GearSix size={20} weight={r.page === 'settings' ? 'fill' : 'regular'} /><span>Settings</span></button>
+        <button className={r.page === 'settings' ? 'on' : ''} title={`Settings (${keys(',')})`} onClick={() => go({ page: 'settings' })}><GearSix size={20} weight={r.page === 'settings' ? 'fill' : 'regular'} /><span>Settings</span></button>
       </nav>
       <main>
         <div className="drag" data-tauri-drag-region />

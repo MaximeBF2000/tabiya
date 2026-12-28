@@ -3,7 +3,8 @@ use serde_json::{json, Value};
 use std::io::{BufRead, BufReader};
 use std::time::Duration;
 
-pub const DEFAULT_MODEL: &str = "qwen4:35b-a3b-nvfp4";
+/// The same model everywhere; the nvfp4 build is made for Apple silicon.
+pub const DEFAULT_MODEL: &str = if cfg!(target_os = "macos") { "qwen4:35b-a3b-nvfp4" } else { "qwen4:35b-a3b-q4_K_M" };
 pub const DEFAULT_URL: &str = "http://localhost:11434";
 
 /// Where a setting came from: environment first, then the in-app setting, then the default.
@@ -26,7 +27,7 @@ fn agent(secs: u64) -> ureq::Agent {
 }
 
 pub fn status(c: &Config) -> Value {
-    let base = json!({"model": c.model, "url": c.url, "modelFromEnv": c.model_from_env, "urlFromEnv": c.url_from_env});
+    let base = json!({"model": c.model, "suggested": DEFAULT_MODEL, "url": c.url, "modelFromEnv": c.model_from_env, "urlFromEnv": c.url_from_env});
     let mut out = base;
     match agent(4).get(format!("{}/api/tags", c.url)).call().map_err(|e| e.to_string()).and_then(|mut r| r.body_mut().read_json::<Value>().map_err(|e| e.to_string())) {
         Ok(v) => {
@@ -40,18 +41,28 @@ pub fn status(c: &Config) -> Value {
     out
 }
 
-const SYSTEM: &str = "You are a warm, precise chess coach inside a training app. A chess engine and a rules-based analyser have already checked the position; their findings are given to you as VERIFIED FACTS.
+const SYSTEM: &str = "You are a warm, precise chess coach inside a training app. A chess engine and a rules-based analyser have already checked the position; their findings come with the student's latest question as VERIFIED FACTS.
 Rules:
 - Base every concrete claim (moves, threats, captures, evaluations) on the verified facts and engine lines. Never invent moves or variations. If the facts do not answer the question, say so and suggest what to try on the board.
+- The verified facts describe the board as it is NOW. The game goes on between questions, so earlier messages may be about earlier positions: never repeat a move, threat or evaluation from them without finding it in the current facts.
 - Explain the idea behind moves: what it attacks, defends, prepares, and what the opponent wants.
 - Address the student as \"you\". Plain language, short sentences. 60 to 130 words unless asked for more.
-- Write moves in standard notation such as Nf3. Use **bold** only for moves. No headings, no tables, no emoji.
+- Write moves in standard notation such as Nf3. Put every move in **bold**, and nothing else. No headings, no tables, no emoji.
 - End with one practical takeaway the student can reuse in other games, unless the question is a quick factual one.";
+
+/// The facts go right before the newest question, so they are the last thing read and older answers cannot outweigh them.
+fn messages(facts: &str, history: &Value) -> Vec<Value> {
+    let mut m = vec![json!({"role": "system", "content": SYSTEM})];
+    m.extend(history.as_array().cloned().unwrap_or_default());
+    if let Some(l) = m.last_mut().filter(|l| l["role"] == "user") {
+        l["content"] = json!(format!("VERIFIED FACTS ABOUT THE BOARD NOW\n{facts}\nSTUDENT'S QUESTION\n{}", l["content"].as_str().unwrap_or("")));
+    }
+    m
+}
 
 /// Streams a reply, calling `on` with each piece of text. `cancelled` is polled between chunks.
 pub fn chat(c: &Config, facts: &str, history: &Value, on: &dyn Fn(&str), cancelled: &dyn Fn() -> bool) -> Result<String, String> {
-    let mut messages = vec![json!({"role": "system", "content": format!("{SYSTEM}\n\nVERIFIED FACTS\n{facts}")})];
-    messages.extend(history.as_array().cloned().unwrap_or_default());
+    let messages = messages(facts, history);
     let body = |think: bool| {
         let mut b = json!({"model": c.model, "stream": true, "messages": messages, "keep_alive": "15m", "options": {"temperature": 0.4, "num_ctx": 8192, "num_predict": 700}});
         if think { b["think"] = json!(false); }
@@ -74,4 +85,17 @@ pub fn chat(c: &Config, facts: &str, history: &Value, on: &dyn Fn(&str), cancell
         if v["done"] == json!(true) { break; }
     }
     Ok(full)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn only_the_newest_question_carries_the_facts() {
+        let m = messages("Black to move.", &json!([{"role": "user", "content": "a"}, {"role": "assistant", "content": "b"}, {"role": "user", "content": "c"}]));
+        assert_eq!(m.len(), 4);
+        assert_eq!(m[1]["content"], "a");
+        let last = m[3]["content"].as_str().unwrap();
+        assert!(last.contains("Black to move.") && last.ends_with("c"));
+    }
 }

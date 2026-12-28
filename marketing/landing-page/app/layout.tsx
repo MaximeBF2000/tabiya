@@ -8,7 +8,7 @@ const sans = localFont({ src: '../fonts/schibsted.woff2', weight: '400 900', var
 const og = { url: '/og.jpg', width: 1200, height: 630, alt: 'A white chess pawn with an orange base on a teal board, next to the words: The chess coach that shows you why.' };
 export const metadata: Metadata = {
   metadataBase: new URL(SITE), title: TITLE, description: DESCRIPTION, applicationName: 'Tabiya',
-  keywords: ['chess trainer Mac', 'offline chess app', 'chess coach app', 'learn chess Mac', 'chess game review', 'chess puzzles offline', 'Stockfish Mac app', 'Maia chess bots'],
+  keywords: ['offline chess trainer', 'chess trainer Mac', 'chess trainer Windows', 'chess trainer Linux', 'chess coach app', 'unlimited chess puzzles', 'chess game review', 'offline Stockfish app', 'Maia chess bots'],
   alternates: { canonical: '/' },
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, 'max-image-preview': 'large', 'max-video-preview': -1, 'max-snippet': -1 } },
   openGraph: { type: 'website', url: '/', siteName: 'Tabiya', locale: 'en_US', title: TITLE, description: DESCRIPTION, images: [og] },
