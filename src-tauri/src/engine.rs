@@ -89,10 +89,12 @@ impl Engine {
     }
 
     fn spawn(&self) -> Result<Proc, String> {
-        let mut child = Command::new(&self.path)
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::null())
+        let mut cmd = Command::new(&self.path);
+        cmd.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null());
+        // CREATE_NO_WINDOW: without it every engine opens a console window.
+        #[cfg(windows)]
+        std::os::windows::process::CommandExt::creation_flags(&mut cmd, 0x0800_0000);
+        let mut child = cmd
             .spawn()
             .map_err(|e| format!("Could not start Stockfish: {e}"))?;
         let mut stdin = child.stdin.take().unwrap();

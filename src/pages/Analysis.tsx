@@ -59,7 +59,7 @@ export function Analysis({ fen: f0 = START, moves: m0 = [], orientation = 'white
         <div className="pbody">
           {tab === 'explorer' && <Explorer fen={fen} onMove={onMove} onHover={setPeek} />}
           {tab === 'moves' && <MoveList start={start} moves={moves} ply={ply} onPly={setPly} />}
-          {tab === 'ask' && <CoachChat fen={fen} lines={a.lines} played={ply ? { fen: ply > 1 ? moves[ply - 2].fen : start, uci: moves[ply - 1].uci } : null} suggestions={['What is the plan for both sides?', 'Explain the best move', 'What are the threats?']} />}
+          {tab === 'ask' && <CoachChat fen={fen} start={start} moves={line} lines={a.lines} played={ply ? { fen: ply > 1 ? moves[ply - 2].fen : start, uci: moves[ply - 1].uci } : null} suggestions={['What is the plan for both sides?', 'Explain the best move', 'What are the threats?']} />}
           {tab === 'coach' && <div className="scroll pad stack">
             {!c ? <p className="dim"><Spinner /> Reading the position</p> : <>
               {c.best && <WhyCard why={c.best} showLine={false} onHover={setHover} />}

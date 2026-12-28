@@ -339,22 +339,31 @@ impl Core {
             "llm_chat" => {
                 let id = s(a, "id")?.to_string();
                 self.chats.lock().unwrap().insert(id.clone());
-                let facts = self.facts(a)?;
+                let (facts, refs) = match self.facts(a) { Ok(x) => x, Err(e) => { self.chats.lock().unwrap().remove(&id); return Err(e); } };
                 let r = llm::chat(&llm::config(&self.db.get("settings")?), &facts, &a["messages"], &|t| (self.emit)("llm", json!({"id": id, "text": t})), &|| !self.chats.lock().unwrap().contains(&id));
                 self.chats.lock().unwrap().remove(&id);
-                r.map(Value::String)
+                r.map(|text| json!({"text": text, "refs": refs.iter().map(|(fen, sans)| json!({"fen": fen, "sans": sans})).collect::<Vec<_>>()}))
             }
             _ => Err(format!("Unknown command {cmd}")),
         }
     }
 
-    /// Grounding for the language model: board, engine lines and coach findings in words.
-    fn facts(&self, a: &Value) -> R<String> {
+    /// Grounding for the language model: the game so far, the board, engine lines and coach findings in words.
+    /// Also returns every line mentioned, with the position it starts from, so the chat can show its moves on the board.
+    fn facts(&self, a: &Value) -> R<(String, Vec<(String, Vec<String>)>)> {
+        let mut refs: Vec<(String, Vec<String>)> = vec![];
         let fen = s(a, "fen")?;
         let p = parse(fen)?;
         let h = hero(a);
         let v = Voice(h, false);
-        let mut t = coach::describe(&p) + "\n";
+        let mut t = String::new();
+        if let Some(start) = a["startFen"].as_str() {
+            let p0 = parse(start)?;
+            let sans = pv_san(&p0, &strs(&a["moves"]), usize::MAX);
+            t += &if start == START { "Game from the normal starting position.\n".to_string() } else { format!("Started from this position (FEN): {start}\n") };
+            t += &if sans.is_empty() { "No moves have been played yet.\n".to_string() } else { format!("All moves so far: {}\n", numbered(&p0, &sans)) };
+        }
+        t += &format!("\nPosition on the board now (FEN): {fen}\n{}\n", coach::describe(&p));
         if let Some(h) = h { t += &format!("The student plays {}.\n", if h.is_white() { "White" } else { "Black" }); }
         if let Some(c) = a["context"].as_str() { t += c; t.push('\n'); }
         let bullets = |t: &mut String, title: &str, v: &[coach::Point]| if !v.is_empty() { *t += title; t.push('\n'); for x in v { *t += &format!("- {}\n", x.text); } };
@@ -366,7 +375,9 @@ impl Core {
                 // Reuse the verdict already on screen so the chat never contradicts it.
                 t += &format!("\nLast move played by {}: {}\nReasons:\n", v.subj(p0.turn()), w["headline"].as_str().unwrap_or(""));
                 for x in w["points"].as_array().into_iter().flatten() { t += &format!("- {}\n", x["text"].as_str().unwrap_or("")); }
-                t += &format!("What happens next with best play: {}\n", strs(&w["line"]).join(" "));
+                let line = strs(&w["line"]);
+                t += &format!("What happens next with best play: {}\n", line.join(" "));
+                refs.push((fen.into(), line));
             } else if let Ok(m) = mv(&p0, m) {
                 let before = self.eval(f0, 14, 3)?;
                 let reply = self.eval(&fen_of(&after(&p0, m)), 14, 1)?;
@@ -374,19 +385,23 @@ impl Core {
                 let e = coach::explain_played(&p0, m, class, &before[0], Some(&reply[0]), v);
                 t += &format!("\nLast move played: {} by {}. Verdict: {}\n", e.san, v.subj(p0.turn()), e.headline);
                 bullets(&mut t, "Reasons:", &e.points);
-                t += &format!("Best line instead was: {}\n", pv_san(&p0, &before[0].pv, 8).join(" "));
+                let line = pv_san(&p0, &before[0].pv, 8);
+                t += &format!("Best line instead was: {}\n", line.join(" "));
+                refs.push((f0.into(), line));
             }
         }
-        if review::terminal(&p).is_some() { return Ok(t + "The game is over in this position.\n"); }
+        if review::terminal(&p).is_some() { return Ok((t + "The game is over in this position.\n", refs)); }
         let lines = self.lines_or_eval(&a["lines"], fen, 14, 3)?;
         t += &format!("\nCurrent evaluation: {}.\nEngine's top moves for the side to move now:\n", coach::eval_words(&lines[0], v));
         for l in &lines {
             let sc = match l.mate { Some(m) => format!("mate {m}"), None => format!("{:+.1}", l.cp.unwrap_or(0) as f64 / 100.0) };
-            t += &format!("- ({sc} for White) {}\n", pv_san(&p, &l.pv, 8).join(" "));
+            let line = pv_san(&p, &l.pv, 8);
+            t += &format!("- ({sc} for White) {}\n", numbered(&p, &line));
+            refs.push((fen.into(), line));
         }
         if let Some(b) = coach::explain_best(&p, &lines[0], v) { bullets(&mut t, &format!("Why {} is best:", b.san), &b.points); }
         bullets(&mut t, "Current threats against the side to move:", &coach::threats(&p, v));
         bullets(&mut t, "Features of the position:", &coach::overview(&p, v));
-        Ok(t)
+        Ok((t, refs))
     }
 }

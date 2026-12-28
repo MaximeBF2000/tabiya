@@ -7,7 +7,6 @@ use std::cmp::Reverse;
 use std::collections::{BinaryHeap, HashMap};
 use std::fs::{self, File};
 use std::io::{BufRead, BufReader, Read, Write};
-use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::sync::{atomic::{AtomicU64, Ordering::Relaxed}, mpsc, Arc, Mutex};
 use std::time::Duration;
@@ -15,7 +14,22 @@ use std::time::Duration;
 type R<T> = Result<T, String>;
 fn e(x: impl std::fmt::Display) -> String { x.to_string() }
 
-const STOCKFISH: (&str, &str) = ("https://github.com/official-stockfish/Stockfish/releases/download/sf_19/stockfish-macos-universal.tar.gz", "a1f0e3bcc5a6927a11fe6fc8e54a779754645f3c2bae2cf13420fd1957adaa77");
+/// The official Stockfish 19 build for this computer: archive, checksum, program inside the archive, download size.
+/// The "universal" builds pick the fastest code for the processor by themselves.
+const STOCKFISH: (&str, &str, &str, u64) = stockfish();
+const fn stockfish() -> (&'static str, &'static str, &'static str, u64) {
+    #[cfg(target_os = "macos")]
+    return ("stockfish-macos-universal.tar.gz", "a1f0e3bcc5a6927a11fe6fc8e54a779754645f3c2bae2cf13420fd1957adaa77", "stockfish-macos-universal", 82_323_876);
+    #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+    return ("stockfish-linux-x86-64-universal.tar.gz", "9defc0d4e55d49c65a6d042f3e571a39fcea499ade6dbe741b53b8c65e03611f", "stockfish-linux-x86-64-universal", 81_388_977);
+    #[cfg(all(target_os = "linux", target_arch = "aarch64"))]
+    return ("stockfish-linux-arm64-universal.tar.gz", "fe26cfd1d9db4c8af3d21e24d9ff34cacb31c1f940085a7583da11796f2bac01", "stockfish-linux-arm64-universal", 80_181_250);
+    #[cfg(all(target_os = "windows", target_arch = "x86_64"))]
+    return ("stockfish-windows-x86-64-universal.zip", "3c8bf1f9ea66a09350a40df4f632288285ac206d99f33ab5842c408fc30b48a7", "stockfish-windows-x86-64-universal.exe", 81_431_614);
+    #[cfg(all(target_os = "windows", target_arch = "aarch64"))]
+    return ("stockfish-windows-arm64-universal.zip", "8372ad3f0d7276deb2c70f801f541ec7db463219fc6d9c7592864e542aa4f401", "stockfish-windows-arm64-universal.exe", 80_190_536);
+}
+const STOCKFISH_URL: &str = "https://github.com/official-stockfish/Stockfish/releases/download/sf_19";
 const MAIA: &str = "https://raw.githubusercontent.com/CSSLab/maia-chess/1303068186418e38e2e1f93f058e8efd9efccefd/maia_weights";
 const NETS: [(u32, &str); 9] = [
     (1100, "e1cf1cd0c96b8a4fa6a275f4b9fd54ed1ffebf9fe44641b9fceded310e9619c4"), (1200, "ead4ba953f233ae732999ebc1e2b675378148527ebcfad2f0acbc5e4c224d98e"),
@@ -27,7 +41,7 @@ const NETS: [(u32, &str); 9] = [
 const PUZZLES: &str = "https://database.lichess.org/lichess_db_puzzle.csv.zst";
 
 /// Download sizes in bytes, for the progress bars. The puzzle dump grows a little every month.
-const PARTS: [(&str, u64); 3] = [("engine", 82_323_876), ("maia", 11_573_411), ("puzzles", 311_006_374)];
+const PARTS: [(&str, u64); 3] = [("engine", STOCKFISH.3), ("maia", 11_573_411), ("puzzles", 311_006_374)];
 
 #[derive(Default)]
 struct Part { got: AtomicU64, size: AtomicU64, building: AtomicU64 }
@@ -36,7 +50,7 @@ pub struct Setup { dir: PathBuf, parts: [Part; 3], state: Mutex<(bool, Option<St
 
 impl Setup {
     pub fn new(dir: PathBuf) -> Arc<Self> { Arc::new(Setup { dir, parts: Default::default(), state: Mutex::default() }) }
-    pub fn stockfish(&self) -> PathBuf { self.dir.join("stockfish-19") }
+    pub fn stockfish(&self) -> PathBuf { self.dir.join(if cfg!(windows) { "stockfish-19.exe" } else { "stockfish-19" }) }
     pub fn maia(&self) -> PathBuf { self.dir.join("maia") }
     pub fn puzzles(&self) -> PathBuf { self.dir.join("puzzles.sqlite") }
     /// Files only get their final name once complete and checked, so being there is enough.
@@ -76,15 +90,16 @@ impl Setup {
     }
 
     fn get_engine(&self) -> R<()> {
-        let (tar, out) = (self.dir.join("stockfish.tar.gz"), self.stockfish());
-        download(STOCKFISH.0, &tar, Some(STOCKFISH.1), &self.parts[0])?;
-        let x = std::process::Command::new("/usr/bin/tar").arg("-xzOf").arg(&tar).arg("stockfish/stockfish-macos-universal").output().map_err(e)?;
-        let bin = apple_silicon(&x.stdout).ok_or("The Stockfish download could not be unpacked")?;
+        let archive = self.dir.join(STOCKFISH.0);
+        download(&format!("{STOCKFISH_URL}/{}", STOCKFISH.0), &archive, Some(STOCKFISH.1), &self.parts[0])?;
+        let bytes = unpack(&archive, STOCKFISH.2)?;
+        let bin = if cfg!(target_os = "macos") { mac_slice(&bytes).ok_or("The Stockfish download could not be unpacked")? } else { &bytes };
         let tmp = self.dir.join("stockfish.new");
         fs::write(&tmp, bin).map_err(e)?;
-        fs::set_permissions(&tmp, fs::Permissions::from_mode(0o755)).map_err(e)?;
-        fs::rename(&tmp, out).map_err(e)?;
-        let _ = fs::remove_file(tar);
+        #[cfg(unix)]
+        fs::set_permissions(&tmp, std::os::unix::fs::PermissionsExt::from_mode(0o755)).map_err(e)?;
+        fs::rename(&tmp, self.stockfish()).map_err(e)?;
+        let _ = fs::remove_file(archive);
         Ok(())
     }
 
@@ -109,11 +124,28 @@ impl Setup {
     }
 }
 
-/// The Apple silicon program inside a macOS universal binary.
-fn apple_silicon(b: &[u8]) -> Option<&[u8]> {
+/// Reads one program out of a .zip or .tar.gz, wherever it sits in the archive.
+fn unpack(archive: &Path, name: &str) -> R<Vec<u8>> {
+    let (f, mut out) = (File::open(archive).map_err(e)?, vec![]);
+    if archive.extension().is_some_and(|x| x == "zip") {
+        let mut z = zip::ZipArchive::new(f).map_err(e)?;
+        let i = (0..z.len()).find(|i| z.name_for_index(*i).is_some_and(|n| n.is_ok_and(|n| n.rsplit('/').next() == Some(name))));
+        if let Some(i) = i { z.by_index(i).map_err(e)?.read_to_end(&mut out).map_err(e)?; }
+    } else {
+        for x in tar::Archive::new(flate2::read::GzDecoder::new(f)).entries().map_err(e)? {
+            let mut x = x.map_err(e)?;
+            if x.path().map_err(e)?.file_name().is_some_and(|n| n == name) { x.read_to_end(&mut out).map_err(e)?; break; }
+        }
+    }
+    if out.is_empty() { Err("The Stockfish download could not be unpacked".into()) } else { Ok(out) }
+}
+
+/// The program for this processor inside a macOS universal binary.
+fn mac_slice(b: &[u8]) -> Option<&[u8]> {
+    let cpu = if cfg!(target_arch = "x86_64") { 0x0100_0007 } else { 0x0100_000c };
     let n = |i: usize| b.get(i..i + 4).map(|x| u32::from_be_bytes(x.try_into().unwrap()) as usize);
     if n(0)? != 0xcafe_babe { return None; }
-    (0..n(4)?.min(8)).map(|i| 8 + i * 20).find(|i| n(*i) == Some(0x0100_000c)).and_then(|i| b.get(n(i + 8)?..n(i + 8)? + n(i + 12)?))
+    (0..n(4)?.min(8)).map(|i| 8 + i * 20).find(|i| n(*i) == Some(cpu)).and_then(|i| b.get(n(i + 8)?..n(i + 8)? + n(i + 12)?))
 }
 
 /// Downloads to `<out>.part`, resuming if possible, and renames once complete and checked.
@@ -272,17 +304,56 @@ pub fn build_puzzles(dump: &Path, out: &Path, progress: &AtomicU64) -> R<()> {
 
 /// Where development tools and tests find the files: TABIYA_ASSETS, else the installed app's folder.
 pub fn dev_assets() -> PathBuf {
-    std::env::var_os("TABIYA_ASSETS").map(PathBuf::from).unwrap_or_else(|| PathBuf::from(std::env::var("HOME").unwrap_or_default()).join("Library/Application Support/com.tabiya.trainer/assets"))
+    let var = |k: &str| std::env::var_os(k).map(PathBuf::from);
+    let home = || var("HOME").unwrap_or_default();
+    var("TABIYA_ASSETS").unwrap_or_else(|| {
+        let data = if cfg!(windows) { var("APPDATA").unwrap_or_default() }
+            else if cfg!(target_os = "macos") { home().join("Library/Application Support") }
+            else { var("XDG_DATA_HOME").unwrap_or_else(|| home().join(".local/share")) };
+        data.join("com.tabiya.trainer").join("assets")
+    })
 }
 
 #[cfg(test)]
 mod tests {
+    use std::io::Write;
     #[test]
-    fn picks_the_apple_silicon_half() {
+    fn picks_the_half_for_this_processor() {
         let mut b = vec![];
         for x in [0xcafe_babeu32, 2, 0x0100_0007, 3, 48, 4, 0, 0x0100_000c, 0, 52, 4, 0] { b.extend(x.to_be_bytes()); }
         b.extend(b"x86_arm_");
-        assert_eq!(super::apple_silicon(&b), Some(&b"arm_"[..]));
-        assert_eq!(super::apple_silicon(b"<html>not found"), None);
+        assert_eq!(super::mac_slice(&b), Some(if cfg!(target_arch = "x86_64") { &b"x86_"[..] } else { &b"arm_"[..] }));
+        assert_eq!(super::mac_slice(b"<html>not found"), None);
+    }
+    /// The first start's engine step on the real network. Run with `--ignored`; the build workflow does so on every system.
+    #[test]
+    #[ignore = "downloads 80 MB"]
+    fn engine_downloads_and_runs() {
+        let dir = std::env::temp_dir().join(format!("tabiya-engine-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let s = super::Setup::new(dir.clone());
+        s.get_engine().unwrap();
+        let engine = crate::engine::Engine::new(s.stockfish(), 1, 16);
+        let go = crate::engine::Go { fen: "6k1/5ppp/8/8/8/8/8/R3K3 w - - 0 1".into(), depth: Some(8), multipv: 1, ..Default::default() };
+        let lines = engine.search(engine.begin(), &go, &mut |_, _| {}).unwrap().unwrap();
+        assert_eq!((lines[0].mate, lines[0].pv[0].as_str()), (Some(1), "a1a8"));
+        drop(engine);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+    #[test]
+    fn unpacks_both_kinds_of_archive() {
+        let dir = std::env::temp_dir().join(format!("tabiya-unpack-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let (z, t) = (dir.join("a.zip"), dir.join("a.tar.gz"));
+        let mut w = zip::ZipWriter::new(std::fs::File::create(&z).unwrap());
+        for (n, c) in [("stockfish/readme", "no"), ("stockfish/sf.exe", "engine")] { w.start_file(n, zip::write::SimpleFileOptions::default()).unwrap(); w.write_all(c.as_bytes()).unwrap(); }
+        w.finish().unwrap();
+        let mut w = tar::Builder::new(flate2::write::GzEncoder::new(std::fs::File::create(&t).unwrap(), Default::default()));
+        for (n, c) in [("stockfish/readme", "no"), ("stockfish/sf", "engine")] { let mut h = tar::Header::new_gnu(); h.set_size(c.len() as u64); h.set_mode(0o755); w.append_data(&mut h, n, c.as_bytes()).unwrap(); }
+        w.into_inner().unwrap().finish().unwrap();
+        assert_eq!(super::unpack(&z, "sf.exe").unwrap(), b"engine");
+        assert_eq!(super::unpack(&t, "sf").unwrap(), b"engine");
+        assert!(super::unpack(&t, "missing").is_err());
+        std::fs::remove_dir_all(dir).unwrap();
     }
 }

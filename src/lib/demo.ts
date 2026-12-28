@@ -22,3 +22,12 @@ export const useDemo = create<S>((set, get) => ({
   },
   stop: () => { clearTimeout(timer); if (get().demo) set({ demo: null, line: [], step: 0 }) },
 }))
+
+/** One move shown on the board while the pointer rests on its name in the chat. */
+export interface Peek { fen: string; uci: string }
+interface P { peek: Peek | null; show: (p: Peek) => void; hide: (p?: Peek) => void }
+export const usePeek = create<P>((set, get) => ({
+  peek: null,
+  show: (peek) => set({ peek }),
+  hide: (p) => { const now = get().peek; if (now && (!p || (now.fen === p.fen && now.uci === p.uci))) set({ peek: null }) },
+}))

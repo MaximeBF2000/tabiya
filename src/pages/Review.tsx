@@ -92,7 +92,7 @@ export function Review({ id }: { id: number }) {
           </div>
           <div className="pbody">
             {tab === 'moves' && <MoveList start={start} moves={moves} ply={ply} onPly={(n) => { setRetry(null); setPly(n) }} classes={rev.plies.map((x) => x.class)} />}
-            {tab === 'ask' && <CoachChat fen={fenAt(ply)} hero={me} played={ply ? { fen: fenAt(ply - 1), uci: moves[ply - 1].uci, why: rev.plies[ply - 1].why } : null} suggestions={ply ? ['Explain this move', 'What should I learn from this?', 'What is the plan now?'] : ['What is the plan in this opening?']} />}
+            {tab === 'ask' && <CoachChat fen={fenAt(ply)} start={start} moves={moves.slice(0, ply).map((m) => m.uci)} hero={me} played={ply ? { fen: fenAt(ply - 1), uci: moves[ply - 1].uci, why: rev.plies[ply - 1].why } : null} suggestions={ply ? ['Explain this move', 'What should I learn from this?', 'What is the plan now?'] : ['What is the plan in this opening?']} />}
             {tab === 'coach' && <div className="scroll pad stack">
               {retry ? (
                 <div className="now">

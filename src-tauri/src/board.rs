@@ -33,6 +33,18 @@ pub fn pv_san(p: &Chess, pv: &[String], max: usize) -> Vec<String> {
     out
 }
 
+/// "12. Nf3 Nc6 13. d4", numbered from the position the moves start in.
+pub fn numbered(p: &Chess, sans: &[String]) -> String {
+    let (mut n, mut white, mut out) = (p.fullmoves().get(), p.turn().is_white(), vec![]);
+    for (i, s) in sans.iter().enumerate() {
+        if white { out.push(format!("{n}.")); } else if i == 0 { out.push(format!("{n}...")); }
+        out.push(s.clone());
+        if !white { n += 1; }
+        white = !white;
+    }
+    out.join(" ")
+}
+
 pub fn val(r: Role) -> i32 {
     match r { Role::Pawn => 100, Role::Knight | Role::Bishop => 300, Role::Rook => 500, Role::Queen => 900, Role::King => 10_000 }
 }

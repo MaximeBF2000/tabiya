@@ -3,7 +3,7 @@ import { Chessground } from 'chessground'
 import type { Api } from 'chessground/api'
 import type { DrawShape } from 'chessground/draw'
 import type { Key } from 'chessground/types'
-import { useDemo } from '../lib/demo'
+import { useDemo, usePeek } from '../lib/demo'
 import { digitKey, read, spellings } from '../lib/keymove'
 import { dests, isCheck, isPromotion, norm, turn } from '../lib/chess'
 import type { Color, MoveClass } from '../lib/api'
@@ -23,10 +23,14 @@ export function Board({ fen: fen0, orientation, lastMove: last0, movable: movabl
   // A running demonstration takes the board over until it ends or the position changes.
   const { demo, line, step, stop } = useDemo()
   useEffect(() => stop, [fen0, stop])
-  const fen = demo ? (step ? line[step - 1].fen : demo.fen) : fen0
-  const lastMove = demo ? (step ? line[step - 1].uci : null) : last0
-  const movable = demo ? null : movable0, badge = demo ? null : badge0
-  const arrows: Arrow[] = demo ? (step === demo.at ? demo.marks.map(([from, to]) => ({ from, to, brush: 'threat' as const })) : []) : arrows0
+  // A move pointed at in the chat. If it comes later in a line, the board shows the position it is played from.
+  const { peek, hide } = usePeek()
+  useEffect(() => () => hide(), [fen0, hide])
+  const away = !demo && !!peek && peek.fen.split(' ')[0] !== fen0.split(' ')[0]
+  const fen = demo ? (step ? line[step - 1].fen : demo.fen) : away ? peek!.fen : fen0
+  const lastMove = demo ? (step ? line[step - 1].uci : null) : away ? null : last0
+  const movable = demo || away ? null : movable0, badge = demo || peek ? null : badge0
+  const arrows: Arrow[] = demo ? (step === demo.at ? demo.marks.map(([from, to]) => ({ from, to, brush: 'threat' as const })) : []) : peek ? [{ from: peek.uci.slice(0, 2) }, { from: peek.uci.slice(0, 2), to: peek.uci.slice(2, 4) }] : arrows0
   const el = useRef<HTMLDivElement>(null)
   const api = useRef<Api | null>(null)
   const { coords, animation, keyboard } = useStore((s) => s.settings)
@@ -111,7 +115,7 @@ export function Board({ fen: fen0, orientation, lastMove: last0, movable: movabl
   const c = turn(fen)
   const col = promo ? promo.to.charCodeAt(0) - 97 : 0
   return (
-    <div className={`board ${demo ? 'demo' : ''}`}>
+    <div className={`board ${demo || away ? 'demo' : ''}`}>
       <div ref={el} className="cg-wrap" />
       {typed && <div className={`typed ${note ? 'bad' : ''}`}><b>{typed}</b>{note && <span>{note}</span>}</div>}
       {promo && (

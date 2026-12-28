@@ -56,7 +56,7 @@ export function NavBar({ ply, total, onPly, onFlip, children }: { ply: number; t
       if ((e.target as HTMLElement).closest('input,textarea,select')) return
       const m: Record<string, number> = { ArrowLeft: ply - 1, ArrowRight: ply + 1, ArrowUp: 0, ArrowDown: total }
       if (e.key in m) { e.preventDefault(); onPly(Math.max(0, Math.min(total, m[e.key]))) }
-      if (e.key === 'F' && !e.metaKey) onFlip?.()
+      if (e.key === 'F' && !e.metaKey && !e.ctrlKey) onFlip?.()
     }
     window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h)
   }, [ply, total, onPly, onFlip])

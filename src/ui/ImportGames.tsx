@@ -33,7 +33,7 @@ export function ImportGames({ onClose, onDone }: { onClose: () => void; onDone: 
         <label className="field"><span>Your {label} username</span><input autoFocus value={names[site]} onChange={(e) => setNames({ ...names, [site]: e.target.value })} spellCheck={false} autoCapitalize="off" autoCorrect="off" /></label>
         <div className="field"><span>How many of your latest games</span><Seg label="Number of games" value={max} onChange={setMax} options={[[20, '20'], [50, '50'], [100, '100'], [200, '200']]} /></div>
         <div className="srow"><div><b>Include bullet</b><span className="dim">Fast games teach less, so they are left out by default.</span></div><Toggle label="Include bullet" on={bullet} onChange={setBullet} /></div>
-        <p className="dim">Only your username is sent to {label}. The games are stored and analysed on your Mac.</p>
+        <p className="dim">Only your username is sent to {label}. The games are stored and analysed on your computer.</p>
         {err && <p className="note bad">{err}</p>}
         <div className="row end"><button type="button" className="btn" disabled={busy} onClick={onClose}>Cancel</button><button className="btn primary" disabled={busy || !names[site].trim()}>{busy ? <><Spinner /> {found ? `${found} games` : 'Fetching'}</> : 'Import'}</button></div>
       </form>}

@@ -1,0 +1,59 @@
+# Tests Tabiya and builds its installers on every system it supports.
+# Pushing a tag such as v1.4.0 also publishes a GitHub release with the installers, once every system has passed.
+name: Build
+on:
+  push:
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-15, name: macos-arm64, bundles: 'app,dmg' }
+          - { os: windows-2025, name: windows-x64, bundles: nsis }
+          # The oldest supported Ubuntu, so the packages also run on newer systems.
+          - { os: ubuntu-22.04, name: linux-x64, bundles: 'deb,appimage' }
+          - { os: ubuntu-22.04-arm, name: linux-arm64, bundles: 'deb,appimage' }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: src-tauri }
+      - name: Linux libraries
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev patchelf file xdg-utils
+      - run: npm ci
+      - name: Unit tests
+        run: cargo test --release --lib --manifest-path src-tauri/Cargo.toml
+      # Downloads this system's Stockfish the way the first start does, and asks it for a move.
+      - name: Engine check
+        run: cargo test --release --lib --manifest-path src-tauri/Cargo.toml -- --ignored engine_downloads_and_runs
+      - run: npx tauri build --bundles ${{ matrix.bundles }}
+      - name: Collect the installers
+        shell: bash
+        run: node scripts/collect.mjs ${{ matrix.name }}
+      - uses: actions/upload-artifact@v7
+        with: { name: 'tabiya-${{ matrix.name }}', path: release/*, if-no-files-found: error }
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with: { path: release, merge-multiple: true }
+      - run: gh release create "$GITHUB_REF_NAME" release/* --repo "$GITHUB_REPOSITORY" --title "Tabiya ${GITHUB_REF_NAME#v}" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
