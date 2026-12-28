@@ -9,7 +9,7 @@ npm run build && npm start
 ```
 
 ## Before going live
-1. Copy `.env.example` to `.env.local` and set `NEXT_PUBLIC_SITE_URL` to the real address. Canonical links, the share image, the sitemap and the structured data use it.
+1. The public address is set in `lib/site.ts`; `NEXT_PUBLIC_SITE_URL` overrides it. Canonical links, the share image, the sitemap and the structured data use it.
 2. The Download buttons follow the visitor's system and serve the files of the latest published GitHub release. The site looks it up when it is built and again every hour, so a new release needs no new build of the site. GitHub allows 60 lookups an hour from one address; set `GITHUB_TOKEN` if the host shares its address and hits that limit.
 
 For the owner: the app has only an ad hoc signature and is not notarised by Apple, so macOS stops a downloaded copy at first launch until the user allows it in System Settings, Privacy & Security. Windows shows a SmartScreen warning for the same reason. The page does not mention it, by decision.

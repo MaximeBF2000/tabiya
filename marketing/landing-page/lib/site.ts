@@ -1,4 +1,4 @@
-export const SITE = (process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:4609').replace(/\/$/, '');
+export const SITE = (process.env.NEXT_PUBLIC_SITE_URL || 'https://tabiya-chess-trainer.vercel.app').replace(/\/$/, '');
 export const REPO = 'https://github.com/MaximeBF2000/tabiya';
 export const TITLE = 'Tabiya: an offline chess trainer for Mac, Windows and Linux';
 export const DESCRIPTION =
