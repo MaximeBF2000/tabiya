@@ -91,8 +91,9 @@ impl Setup {
 
     fn get_engine(&self) -> R<()> {
         let archive = self.dir.join(STOCKFISH.0);
-        download(&format!("{STOCKFISH_URL}/{}", STOCKFISH.0), &archive, Some(STOCKFISH.1), &self.parts[0])?;
-        let bytes = unpack(&archive, STOCKFISH.2)?;
+        // Already here when the app was closed between the download and the unpacking.
+        if !archive.exists() { download(&format!("{STOCKFISH_URL}/{}", STOCKFISH.0), &archive, Some(STOCKFISH.1), &self.parts[0])?; }
+        let bytes = unpack(&archive, STOCKFISH.2).inspect_err(|_| { let _ = fs::remove_file(&archive); })?;
         let bin = if cfg!(target_os = "macos") { mac_slice(&bytes).ok_or("The Stockfish download could not be unpacked")? } else { &bytes };
         let tmp = self.dir.join("stockfish.new");
         fs::write(&tmp, bin).map_err(e)?;
@@ -324,6 +325,22 @@ mod tests {
         b.extend(b"x86_arm_");
         assert_eq!(super::mac_slice(&b), Some(if cfg!(target_arch = "x86_64") { &b"x86_"[..] } else { &b"arm_"[..] }));
         assert_eq!(super::mac_slice(b"<html>not found"), None);
+    }
+    /// Deleting the app leaves the assets folder behind: a new install must use it as it is.
+    #[test]
+    fn a_reinstall_downloads_nothing() {
+        let dir = std::env::temp_dir().join(format!("tabiya-reinstall-{}", std::process::id()));
+        let s = super::Setup::new(dir.clone());
+        std::fs::create_dir_all(s.maia()).unwrap();
+        assert!(!s.ready());
+        let files: Vec<_> = super::NETS.iter().map(|n| s.net(n.0)).chain([s.stockfish(), s.puzzles()]).collect();
+        for f in &files { std::fs::write(f, "kept").unwrap(); }
+        let s = super::Setup::new(dir.clone());
+        assert!(s.ready());
+        s.run().unwrap();
+        assert!(files.iter().all(|f| std::fs::read(f).unwrap() == b"kept"));
+        assert!(s.parts.iter().all(|p| p.got.load(super::Relaxed) == 0));
+        std::fs::remove_dir_all(dir).unwrap();
     }
     /// The first start's engine step on the real network. Run with `--ignored`; the build workflow does so on every system.
     #[test]
